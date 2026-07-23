@@ -1,16 +1,33 @@
 import sys
+import shutil
 import subprocess
 from pathlib import Path
 
 def build():
-    print("[FancyCopy Build] Starting PyInstaller build process...")
+    if sys.platform == "win32":
+        try:
+            subprocess.run(["taskkill", "/f", "/im", "fancycopy.exe"], capture_output=True)
+            subprocess.run(["taskkill", "/f", "/im", "FancyCopy.exe"], capture_output=True)
+        except Exception:
+            pass
+
+    shutil.rmtree("build", ignore_errors=True)
+
+    target_exe = Path("dist/fancycopy.exe")
+    if target_exe.exists():
+        try:
+            target_exe.unlink(missing_ok=True)
+        except Exception:
+            pass
 
     cmd = [
         sys.executable, "-m", "PyInstaller",
-        "--name=FancyCopy",
+        "--name=fancycopy",
         "--onefile",
         "--noconsole",
         "--clean",
+        "--icon=assets/icon.ico",
+        "--add-data=assets;assets",
         "--hidden-import=PySide6.QtCore",
         "--hidden-import=PySide6.QtGui",
         "--hidden-import=PySide6.QtWidgets",
@@ -19,15 +36,21 @@ def build():
         "main.py"
     ]
 
-    print(f"[FancyCopy Build] Executing command: {' '.join(cmd)}")
+    print(f"[fancycopy Build] Executing command: {' '.join(cmd)}")
     result = subprocess.run(cmd)
+
+    if sys.platform == "win32":
+        try:
+            sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        except AttributeError:
+            pass
 
     if result.returncode == 0:
         dist_path = Path("dist")
-        print("\n✨ Build successful!")
+        print("\n[SUCCESS] Build successful!")
         print(f"Executable output directory: {dist_path.resolve()}")
     else:
-        print(f"\n❌ Build failed with exit code: {result.returncode}")
+        print(f"\n[ERROR] Build failed with exit code: {result.returncode}")
         sys.exit(result.returncode)
 
 if __name__ == "__main__":

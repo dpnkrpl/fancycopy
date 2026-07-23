@@ -1,1 +1,1 @@
-# FancyCopy Package
+# fancycopy Package

@@ -1,5 +1,7 @@
+from datetime import datetime
 from PySide6.QtCore import QObject, Signal, QTimer
 from PySide6.QtWidgets import QApplication
+from pathlib import Path
 from typing import Optional
 
 from src.deduplicator import Deduplicator
@@ -8,7 +10,7 @@ from src.markdown_writer import MarkdownWriter
 from src.config import Config
 
 class ClipboardService(QObject):
-    """Monitors system clipboard for new text/code clips, deduplicates, and logs to markdown."""
+    """Monitors system clipboard for new text/code/image clips, deduplicates, and logs to markdown."""
 
     # Signal emitted when a new clip is recorded: (text, is_code, lang_tag, clip_count)
     clip_recorded = Signal(str, bool, str, int)
@@ -29,6 +31,29 @@ class ClipboardService(QObject):
         self.poll_timer.timeout.connect(self._check_clipboard)
 
         self._last_raw_clipboard_text: Optional[str] = None
+        self._last_image_cache_key: Optional[str] = None
+
+        # Prime initial clipboard content so pre-existing clips are ignored on startup
+        self._prime_clipboard_state()
+
+    def _prime_clipboard_state(self) -> None:
+        """Prime last seen clipboard text/image so pre-existing clipboard contents are not auto-logged on startup."""
+        try:
+            clipboard = QApplication.clipboard()
+            mime_data = clipboard.mimeData()
+            if mime_data.hasImage():
+                image = clipboard.image()
+                if not image.isNull() and image.width() > 0 and image.height() > 0:
+                    self._last_image_cache_key = f"{image.cacheKey()}_{image.width()}x{image.height()}"
+
+            raw_text = clipboard.text()
+            if raw_text:
+                sanitized = raw_text.replace('\x00', '').replace('\ufeff', '').replace('\r\n', '\n')
+                if sanitized.strip():
+                    self._last_raw_clipboard_text = sanitized
+                    self.deduplicator.record(sanitized)
+        except Exception as e:
+            print(f"[fancycopy ClipboardService] Error priming initial clipboard state: {e}")
 
     def start_listening(self) -> None:
         """Start listening for clipboard changes."""
@@ -81,9 +106,42 @@ class ClipboardService(QObject):
             return
 
         clipboard = QApplication.clipboard()
+        mime_data = clipboard.mimeData()
+
+        # Check for image content first
+        if mime_data.hasImage():
+            image = clipboard.image()
+            if not image.isNull() and image.width() > 0 and image.height() > 0:
+                cache_key = f"{image.cacheKey()}_{image.width()}x{image.height()}"
+                if cache_key != self._last_image_cache_key:
+                    self._last_image_cache_key = cache_key
+                    self._last_raw_clipboard_text = None
+
+                    target_md = Path(self.config.output_file)
+                    assets_dir = target_md.parent / "assets"
+                    assets_dir.mkdir(parents=True, exist_ok=True)
+
+                    timestamp_str = datetime.now().strftime("%Y%m%d_%H%M%S_%f")[:18]
+                    image_filename = f"clip_{timestamp_str}.png"
+                    image_path = assets_dir / image_filename
+
+                    if image.save(str(image_path), "PNG"):
+                        relative_path = f"assets/{image_filename}"
+                        success = self.markdown_writer.append_image_entry(relative_path)
+                        if success:
+                            self.recorded_count += 1
+                            self.clip_recorded.emit(f"[Image {image.width()}x{image.height()}]", False, "image", self.recorded_count)
+                            return
+
         text = clipboard.text()
 
-        if not text or not text.strip():
+        if not text:
+            return
+
+        # Sanitize Windows null bytes, BOMs, and carriage returns
+        text = text.replace('\x00', '').replace('\ufeff', '').replace('\r\n', '\n')
+
+        if not text.strip():
             return
 
         # Skip if exact same raw string check

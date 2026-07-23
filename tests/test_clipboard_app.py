@@ -69,8 +69,8 @@ def test_markdown_writer(tmp_path):
 
     # Append plain text entry
     writer.append_entry("Simple plain note", is_code=False, lang_tag="")
-    content = test_file.read_text(encoding="utf-8")
-    assert "# 📋 FancyCopy Clipboard History" in content
+    content = test_file.read_text(encoding="utf-8-sig")
+    assert "# 📋 fancycopy Clipboard History" in content
     assert "Simple plain note" in content
 
     # Append Python code entry
@@ -79,3 +79,25 @@ def test_markdown_writer(tmp_path):
     content_updated = test_file.read_text(encoding="utf-8")
     assert "```python" in content_updated
     assert py_snippet in content_updated
+
+def test_markdown_writer_sanitizes_null_bytes(tmp_path):
+    test_file = tmp_path / "test_sanitized.md"
+    writer = MarkdownWriter(str(test_file))
+
+    # Windows clipboard UTF-16 null byte padded string
+    dirty_text = "H\x00e\x00l\x00l\x00o\x00 \x00W\x00o\x00r\x00l\x00d\x00"
+    writer.append_entry(dirty_text, is_code=False, lang_tag="")
+
+    content = test_file.read_text(encoding="utf-8")
+    assert "\x00" not in content
+    assert "Hello World" in content
+
+def test_markdown_writer_image_entry(tmp_path):
+    test_file = tmp_path / "test_image.md"
+    writer = MarkdownWriter(str(test_file))
+
+    relative_img = "assets/clip_20260723_205900.png"
+    writer.append_image_entry(relative_img)
+
+    content = test_file.read_text(encoding="utf-8")
+    assert f"![Clipboard Image]({relative_img})" in content

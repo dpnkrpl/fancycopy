@@ -1,41 +1,79 @@
-# 📋 FancyCopy
+<div align="center">
 
-**FancyCopy** is a modern, lightweight, cross-platform floating GUI toolbar for **Windows** and **Linux**. It monitors the system clipboard in real time, automatically detects code snippets vs plain text, formats code syntax blocks with programming language tags, deduplicates redundant copies, and logs everything with timestamps into a Markdown document.
+  <img src="assets/logo.png" alt="fancycopy logo" width="100"/>
+
+  <h1>fancycopy</h1>
+
+  <p>A modern, lightweight, cross-platform floating GUI toolbar for real-time clipboard monitoring, automatic code syntax tagging, image previews, and Markdown logging.</p>
+
+  <p>
+    <a href="https://github.com/user/fancycopy"><img src="https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+"/></a>
+    <a href="https://github.com/user/fancycopy"><img src="https://img.shields.io/badge/PySide6-Qt_6-41CD52?style=for-the-badge&logo=qt&logoColor=white" alt="PySide6"/></a>
+    <a href="https://github.com/user/fancycopy"><img src="https://img.shields.io/badge/Platform-Windows_%7C_Linux-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Platform"/></a>
+    <a href="https://github.com/user/fancycopy"><img src="https://img.shields.io/badge/License-MIT-F7931E?style=for-the-badge&logo=open-source-initiative&logoColor=white" alt="License MIT"/></a>
+  </p>
+
+  <br />
+
+  <img src="assets/fancycopy.png" alt="fancycopy banner" width="720" style="border-radius: 10px;"/>
+
+</div>
+
+<br />
 
 ---
 
 ## ✨ Key Features
 
-- **🎨 Compact Floating GUI Bar**: Modern dark-mode toolbar that stays on top of other windows.
-- **⏯️ Start / Stop Control**: Instantly pause or resume clipboard monitoring with a single click.
+- **🎨 Compact Floating GUI Bar**: Sleek, frameless black toolbar (`#000000`) designed to sit flush right above your OS taskbar.
+- **⏯️ One-Touch Start / Stop**: Instantly pause or resume clipboard monitoring with a single compact button toggle (`⏹` / `▶`).
+- **🖼️ Image Clipboard & Preview**: Automatically captures copied images (screenshots, browser images) into an `assets/` folder and logs inline Markdown previews (`![Clipboard Image](assets/clip_...png)`).
 - **⚡ Smart Language Detection**: Powered by `Pygments` & regex heuristics to recognize Python, JavaScript, TypeScript, HTML, CSS, JSON, SQL, Shell, C++, Rust, Go, and more.
-- **🛡️ Deduplication Engine ("Skip Redundant Copies")**: Filters out empty clips, consecutive identical copies (re-copies), and session duplicates.
-- **🕒 Timestamps & Markdown Output**: Automatically appends entries with clean headers, date/time, and code block syntax fences (e.g. ```` ```python ````).
-- **📁 Custom Target Selector**: Easily pick or switch destination Markdown files (`.md`).
-- **📌 Always On Top & Pinning**: Keep the bar visible across all OS windows or unpin it.
-- **🐧 Linux & 🪟 Windows Support**: Fully compatible with both operating systems.
+- **🛡️ Deduplication Engine**: Filters empty clips, consecutive re-copies, and session duplicates.
+- **🕒 Timestamps & UTF-8 Encoding**: Appends formatted entries with timestamps into a UTF-8 Markdown file (`utf-8-sig`), preventing any Windows text encoding artifacts.
+- **📍 Drag & Position Memory**: Drag the toolbar anywhere on your desktop and `fancycopy` automatically remembers its exact coordinates across app launches.
+- **📁 Target File Selector**: Switch destination Markdown log files directly from the toolbar settings menu (`⚙`).
 
 ---
 
 ## 🚀 Quick Start (Development)
 
-### Prerequisites
-- Python 3.10+
+### Recommended: Windows Dev Launcher
+Run the built-in development helper `dev` (CMD or PowerShell) to manage virtual environments, install dependencies, run tests, and package executables:
 
-### Setup & Run
+```cmd
+:: Run application
+dev
+
+:: Run automated pytest suite
+dev test
+
+:: Package standalone executable (dist/fancycopy.exe)
+dev build
+
+:: Sync dependencies
+dev install
+```
+
+> **PowerShell Direct Execution**: If calling `.\dev.ps1` directly under restricted PowerShell execution policies:
+> ```powershell
+> powershell -ExecutionPolicy Bypass -File .\dev.ps1 build
+> ```
+
+### Manual Setup
 ```bash
-# Clone repository
+# 1. Clone repository
 git clone https://github.com/user/fancycopy.git
 cd fancycopy
 
-# Create virtual environment
-python3 -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+# 2. Create & activate virtual environment
+python -m venv .venv
+.venv\Scripts\activate
 
-# Install dependencies
+# 3. Install requirements
 pip install -r requirements.txt
 
-# Launch application
+# 4. Launch application
 python main.py
 ```
 
@@ -43,19 +81,32 @@ python main.py
 
 ## 🧪 Running Unit Tests
 
-Run automated tests for deduplication, code detection, and markdown formatting:
-```bash
-PYTHONPATH=. .venv/bin/pytest tests/
+Run the automated unit test suite covering deduplication, code detection, markdown formatting, and image handling:
+
+```cmd
+dev test
 ```
 
 ---
 
-## 📦 Building Standalone Executable (Windows & Linux)
+## 📦 Building Standalone Executable
 
-To package FancyCopy into a single standalone executable:
+Package `fancycopy` into a single, zero-dependency standalone executable (`dist/fancycopy.exe` with application icon embedded):
 
-```bash
-python build.py
+```cmd
+dev build
 ```
 
-The compiled executable will be placed in the `dist/` directory (`dist/FancyCopy` on Linux or `dist/FancyCopy.exe` on Windows).
+---
+
+<div align="center">
+
+  <br />
+
+  <p>
+    <b>fancycopy</b> is released under the <a href="LICENSE">MIT License</a>.
+    <br />
+    Made with ❤️ for developers and productivity enthusiasts.
+  </p>
+
+</div>
