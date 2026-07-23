@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>fancycopy — Modern Clipboard &amp; Markdown Logging Toolbar</title>
+  <meta name="description"
+    content="A lightweight, cross-platform floating GUI toolbar for real-time clipboard monitoring, automatic code syntax detection, image previews, and Markdown logging." />
+  <meta property="og:title" content="fancycopy — Modern Clipboard &amp; Markdown Logging Toolbar" />
+  <meta property="og:description"
+    content="Lightweight floating toolbar for Windows &amp; Linux that logs clipboard code snippets, text, and images into clean Markdown files." />
+  <meta property="og:image" content="assets/fancycopy.png" />
+  <link rel="icon" href="assets/fancycopy.png" type="image/png" />
+
+  <!-- Google Fonts: Inter & Outfit & Fira Code -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;family=Outfit:wght@500;600;700;800&amp;family=Fira+Code:wght@400;500&amp;display=swap"
+    rel="stylesheet" />
+
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+  <style>
+    /* CSS Tokens & Base Reset */
+    :root {
+      --bg-dark: #09090b;
+      --bg-card: rgba(24, 24, 27, 0.7);
+      --bg-card-hover: rgba(39, 39, 42, 0.8);
+      --border-color: rgba(63, 63, 70, 0.5);
+      --border-accent: rgba(56, 189, 248, 0.4);
+      --accent-blue: #38bdf8;
+      --accent-indigo: #818cf8;
+      --accent-purple: #c084fc;
+      --accent-green: #22c55e;
+      --text-main: #f4f4f5;
+      --text-muted: #a1a1aa;
+      --glass-bg: rgba(9, 9, 11, 0.85);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* Ambient Background Glows */
+    .glow-bg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .glow-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(140px);
+      opacity: 0.15;
+    }
+
+    .glow-1 {
+      top: -10%;
+      left: 20%;
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(circle, var(--accent-blue), var(--accent-indigo));
+    }
+
+    .glow-2 {
+      top: 50%;
+      right: 10%;
+      width: 450px;
+      height: 450px;
+      background: radial-gradient(circle, var(--accent-purple), var(--accent-blue));
+    }
+
+    /* Navigation Bar */
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 100;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: var(--glass-bg);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .nav-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text-main);
+    }
+
+    .brand-logo img {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+    }
+
+    .brand-name {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-indigo));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 28px;
+      list-style: none;
+      align-items: center;
+    }
+
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-weight: 500;
+      font-size: 0.95rem;
+      transition: color 0.2s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--text-main);
+    }
+
+    .btn-github {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #18181b;
+      color: #fff;
+      border: 1px solid var(--border-color);
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+
+    .btn-github:hover {
+      background: #27272a;
+      border-color: var(--accent-blue);
+      transform: translateY(-1px);
+    }
+
+    /* Main Container */
+    main {
+      position: relative;
+      z-index: 1;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 120px 24px 60px;
+    }
+
+    /* Hero Section */
+    .hero-section {
+      text-align: center;
+      padding: 40px 0 80px;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(56, 189, 248, 0.1);
+      color: var(--accent-blue);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 24px;
+    }
+
+    .hero-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 3.5rem;
+      font-weight: 800;
+      line-height: 1.15;
+      margin-bottom: 20px;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-title span {
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-indigo), var(--accent-purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-description {
+      font-size: 1.2rem;
+      color: var(--text-muted);
+      max-width: 760px;
+      margin: 0 auto 36px;
+      font-weight: 400;
+    }
+
+    .hero-actions {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 48px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      color: #fff;
+      padding: 14px 28px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      text-decoration: none;
+      box-shadow: 0 10px 25px -5px rgba(2, 132, 199, 0.4);
+      transition: all 0.25s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 15px 30px -5px rgba(2, 132, 199, 0.6);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(24, 24, 27, 0.8);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      padding: 14px 28px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.25s ease;
+    }
+
+    .btn-secondary:hover {
+      background: #27272a;
+      border-color: var(--text-muted);
+      transform: translateY(-2px);
+    }
+
+    /* Terminal Copy Box */
+    .cmd-box {
+      max-width: 520px;
+      margin: 0 auto;
+      background: #121215;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.95rem;
+      color: var(--accent-blue);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    .cmd-text {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .cmd-prompt {
+      color: var(--text-muted);
+      dpnkrpl-select: none;
+    }
+
+    .btn-copy-cmd {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1.1rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-copy-cmd:hover {
+      color: var(--text-main);
+      background: #27272a;
+    }
+
+    /* App Showcase Frame */
+    .showcase-container {
+      margin-top: 50px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .showcase-window {
+      background: #000000;
+      border: 1px solid var(--border-accent);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 25px 60px -15px rgba(56, 189, 248, 0.25);
+      max-width: 900px;
+      width: 100%;
+      position: relative;
+    }
+
+    .showcase-header {
+      background: #121215;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+
+    .dot-red {
+      background: #ef4444;
+    }
+
+    .dot-yellow {
+      background: #eab308;
+    }
+
+    .dot-green {
+      background: #22c55e;
+    }
+
+    .showcase-title {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-left: auto;
+      margin-right: auto;
+      font-family: 'Fira Code', monospace;
+    }
+
+    .showcase-img {
+      width: 100%;
+      display: block;
+      height: auto;
+    }
+
+    /* Features Grid */
+    .features-section {
+      padding: 80px 0;
+    }
+
+    .section-header {
+      text-align: center;
+      margin-bottom: 60px;
+    }
+
+    .section-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 2.25rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .section-subtitle {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 24px;
+    }
+
+    .feature-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 32px;
+      backdrop-filter: blur(12px);
+      transition: all 0.3s ease;
+    }
+
+    .feature-card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-accent);
+      transform: translateY(-4px);
+      box-shadow: 0 15px 35px -10px rgba(0, 0, 0, 0.5);
+    }
+
+    .feature-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      background: rgba(56, 189, 248, 0.1);
+      color: var(--accent-blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      margin-bottom: 20px;
+    }
+
+    .feature-card h3 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .feature-card p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+
+    /* Live Preview Section */
+    .demo-section {
+      padding: 60px 0 100px;
+    }
+
+    .demo-card {
+      background: #121215;
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 36px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 36px;
+      align-items: center;
+    }
+
+    @media (max-width: 868px) {
+      .demo-card {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-title {
+        font-size: 2.5rem;
+      }
+    }
+
+    .demo-info h3 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .demo-info p {
+      color: var(--text-muted);
+      margin-bottom: 24px;
+      font-size: 1rem;
+    }
+
+    .demo-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .demo-list li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.95rem;
+    }
+
+    .demo-list i {
+      color: var(--accent-green);
+    }
+
+    .code-preview {
+      background: #09090b;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 20px;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.85rem;
+      color: #e4e4e7;
+      overflow-x: auto;
+    }
+
+    .code-preview .kw {
+      color: #f472b6;
+    }
+
+    .code-preview .fn {
+      color: #38bdf8;
+    }
+
+    .code-preview .str {
+      color: #a6e3a1;
+    }
+
+    .code-preview .cm {
+      color: #71717a;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border-color);
+      background: var(--glass-bg);
+      padding: 40px 24px;
+      text-align: center;
+    }
+
+    .footer-content {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .footer-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+
+    .footer-text {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      background: var(--accent-green);
+      color: #000;
+      font-weight: 600;
+      padding: 12px 20px;
+      border-radius: 8px;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all 0.3s ease;
+      pointer-events: none;
+      z-index: 1000;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Ambient Glow Effects -->
+  <div class="glow-bg">
+    <div class="glow-orb glow-1"></div>
+    <div class="glow-orb glow-2"></div>
+  </div>
+
+  <!-- Header Navigation -->
+  <header>
+    <div class="nav-container">
+      <a href="#" class="brand-logo">
+        <img src="assets/logo.png" alt="fancycopy logo" />
+        <span class="brand-name">fancycopy</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="#features">Features</a></li>
+        <li><a href="#how-it-works">How it Works</a></li>
+        <li><a href="#quickstart">Quick Start</a></li>
+      </ul>
+      <a href="https://github.com/dpnkrpl/fancycopy" target="_blank" class="btn-github">
+        <i class="fa-brands fa-github"></i> GitHub
+      </a>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main>
+    <!-- Hero Section -->
+    <section class="hero-section">
+      <div class="hero-badge">
+        <i class="fa-solid fa-sparkles"></i> Real-time Floating Clipboard Monitor
+      </div>
+      <h1 class="hero-title">
+        Capture Clipboard Snippets &amp; Images<br />
+        <span>Formatted Directly to Markdown</span>
+      </h1>
+      <p class="hero-description">
+        fancycopy is a lightweight, cross-platform floating GUI toolbar for Windows and Linux.
+        It monitors your clipboard in real time, auto-detects code syntax, captures images, deduplicates clips,
+        and logs formatted entries into clean Markdown documents.
+      </p>
+
+      <div class="hero-actions">
+        <a href="#quickstart" class="btn-primary">
+          <i class="fa-solid fa-download"></i> Get Started
+        </a>
+        <a href="https://github.com/dpnkrpl/fancycopy" target="_blank" class="btn-secondary">
+          <i class="fa-brands fa-github"></i> View Source
+        </a>
+      </div>
+
+      <!-- Quick Command Copy Box -->
+      <div class="cmd-box">
+        <div class="cmd-text">
+          <span class="cmd-prompt">PS&gt;</span>
+          <span id="cmd-string">dev</span>
+        </div>
+        <button class="btn-copy-cmd" id="btn-copy" title="Copy command">
+          <i class="fa-regular fa-copy"></i>
+        </button>
+      </div>
+
+      <!-- Screenshot / Showcase -->
+      <div class="showcase-container">
+        <div class="showcase-window">
+          <div class="showcase-header">
+            <div class="dot dot-red"></div>
+            <div class="dot dot-yellow"></div>
+            <div class="dot dot-green"></div>
+            <span class="showcase-title">fancycopy toolbar preview</span>
+          </div>
+          <img src="assets/fancycopy.png" alt="fancycopy toolbar preview" class="showcase-img" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="features-section">
+      <div class="section-header">
+        <h2 class="section-title">Designed for Developer Speed</h2>
+        <p class="section-subtitle">Everything you need to automate clipboard notes and documentation.</p>
+      </div>
+
+      <div class="grid-3">
+        <!-- Feature 1 -->
+        <div class="feature-card">
+          <div class="feature-icon">
+            <i class="fa-solid fa-code"></i>
+          </div>
+          <h3>Smart Language Detection</h3>
+          <p>Powered by Pygments heuristics to automatically recognize Python, JS, TS, HTML, CSS, JSON, SQL, Rust, Go,
+            C++, Shell, and format syntax fences.</p>
+        </div>
+
+        <!-- Feature 2 -->
+        <div class="feature-card">
+          <div class="feature-icon">
+            <i class="fa-regular fa-image"></i>
+          </div>
+          <h3>Image Clipboard &amp; Preview</h3>
+          <p>Automatically saves copied screenshots and browser images into an <code>assets/</code> folder and appends
+            inline Markdown preview tags.</p>
+        </div>
+
+        <!-- Feature 3 -->
+        <div class="feature-card">
+          <div class="feature-icon">
+            <i class="fa-solid fa-shield-halved"></i>
+          </div>
+          <h3>Deduplication Engine</h3>
+          <p>Filters out empty copies, consecutive re-copies, and session duplicate clips to keep your markdown log
+            concise and noise-free.</p>
+        </div>
+
+        <!-- Feature 4 -->
+        <div class="feature-card">
+          <div class="feature-icon">
+            <i class="fa-solid fa-compass-drafting"></i>
+          </div>
+          <h3>Compact Floating Toolbar</h3>
+          <p>Sleek dark GUI bar (<code>#000000</code>) designed to sit flush right above your OS taskbar with icon-only
+            controls for zero distraction.</p>
+        </div>
+
+        <!-- Feature 5 -->
+        <div class="feature-card">
+          <div class="feature-icon">
+            <i class="fa-solid fa-location-crosshairs"></i>
+          </div>
+          <h3>Position Memory</h3>
+          <p>Drag the toolbar anywhere across multi-monitor setups. fancycopy remembers your exact screen coordinates on
+            every launch.</p>
+        </div>
+
+        <!-- Feature 6 -->
+        <div class="feature-card">
+          <div class="feature-icon">
+            <i class="fa-solid fa-file-shield"></i>
+          </div>
+          <h3>UTF-8 Clean Logging</h3>
+          <p>Writes logs with UTF-8 BOM (<code>utf-8-sig</code>) and sanitizes null bytes, ensuring flawless
+            compatibility with Windows Notepad and Markdown editors.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works Section -->
+    <section id="how-it-works" class="demo-section">
+      <div class="demo-card">
+        <div class="demo-info">
+          <h3>Automated Markdown Output</h3>
+          <p>Simply copy text, code, or screenshots while coding or researching. fancycopy automatically appends clean
+            timestamps and formatting into your target <code>clipboard_history.md</code> file.</p>
+          <ul class="demo-list">
+            <li><i class="fa-solid fa-check"></i> Real-time clipboard polling</li>
+            <li><i class="fa-solid fa-check"></i> Automatic language tagging</li>
+            <li><i class="fa-solid fa-check"></i> Inline screenshot image previews</li>
+            <li><i class="fa-solid fa-check"></i> Zero manual pasting required</li>
+          </ul>
+        </div>
+        <div class="code-preview">
+          <span class="cm"># 📋 fancycopy Clipboard History</span><br /><br />
+          <span class="cm">### 🕒 2026-07-23 21:15:00</span><br />
+          <span class="kw">```python</span><br />
+          <span class="kw">def</span> <span class="fn">calculate_sum</span>(a, b):<br />
+          &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">return</span> a + b<br />
+          <span class="kw">```</span><br /><br />
+          <span class="cm">### 🕒 2026-07-23 21:16:30</span><br />
+          ![Clipboard Image](<span class="str">assets/clip_20260723_211630.png</span>)
+        </div>
+      </div>
+    </section>
+
+    <!-- Quickstart Section -->
+    <section id="quickstart" class="features-section">
+      <div class="section-header">
+        <h2 class="section-title">Quick Start</h2>
+        <p class="section-subtitle">Get up and running in seconds on Windows or Linux.</p>
+      </div>
+
+      <div class="demo-card" style="grid-template-columns: 1fr;">
+        <div class="code-preview" style="font-size: 0.95rem;">
+          <span class="cm"># 1. Clone repository</span><br />
+          git clone https://github.com/dpnkrpl/fancycopy.git<br />
+          cd fancycopy<br /><br />
+          <span class="cm"># 2. Run with dev helper (automatically manages .venv &amp; requirements)</span><br />
+          dev<br /><br />
+          <span class="cm"># 3. Build single-file executable (dist/fancycopy.exe)</span><br />
+          dev build
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <div class="footer-content">
+      <div class="footer-brand">
+        <img src="assets/logo.png" alt="logo" width="24" height="24" />
+        <span>fancycopy</span>
+      </div>
+      <p class="footer-text">Released under the MIT License. Designed for developers.</p>
+    </div>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast">Command copied to clipboard!</div>
+
+  <script>
+    // Copy Command Toast logic
+    const btnCopy = document.getElementById('btn-copy');
+    const toast = document.getElementById('toast');
+
+    btnCopy.addEventListener('click', () => {
+      navigator.clipboard.writeText('dev').then(() => {
+        toast.classList.add('show');
+        setTimeout(() => {
+          toast.classList.remove('show');
+        }, 2000);
+      });
+    });
+  </script>
+</body>
+
+</html>
