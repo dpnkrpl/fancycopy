@@ -2,7 +2,7 @@ import sys
 import os
 from pathlib import Path
 from PySide6.QtCore import Qt, QPoint, QSize
-from PySide6.QtGui import QMouseEvent, QAction, QColor
+from PySide6.QtGui import QMouseEvent, QAction, QColor, QActionGroup
 from PySide6.QtWidgets import (
     QWidget, QHBoxLayout, QPushButton, QLabel, QFileDialog,
     QGraphicsDropShadowEffect, QMenu, QToolButton, QMessageBox
@@ -11,7 +11,176 @@ from PySide6.QtWidgets import (
 from src.clipboard_service import ClipboardService
 from src.config import Config
 
-DARK_STYLESHEET = """
+THEME_PRESETS = {
+    "mica": {
+        "name": "Windows 11 Mica",
+        "icon": "🟦",
+        "stylesheet": """
+QWidget#MainWidget {
+    background-color: rgba(30, 30, 38, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+}
+
+QLabel#BrandLabel {
+    color: #38bdf8;
+    font-family: 'Segoe UI', 'Inter', 'Ubuntu', sans-serif;
+    font-weight: bold;
+    font-size: 13px;
+    padding-left: 4px;
+    padding-right: 4px;
+}
+
+QPushButton, QToolButton {
+    background-color: rgba(45, 45, 55, 0.8);
+    color: #f4f4f5;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: 'Segoe UI Emoji', 'Segoe UI', sans-serif;
+}
+
+QPushButton:hover, QToolButton:hover {
+    background-color: rgba(65, 65, 80, 0.9);
+    color: #ffffff;
+    border-color: #38bdf8;
+}
+
+QPushButton#ToggleBtn[listening="true"] {
+    background-color: #15803d;
+    color: #ffffff;
+    border-color: #22c55e;
+}
+
+QPushButton#ToggleBtn[listening="true"]:hover {
+    background-color: #166534;
+}
+
+QPushButton#ToggleBtn[listening="false"] {
+    background-color: #991b1b;
+    color: #ffffff;
+    border-color: #ef4444;
+}
+
+QPushButton#ToggleBtn[listening="false"]:hover {
+    background-color: #7f1d1d;
+}
+
+QToolButton#CloseBtn:hover {
+    background-color: #991b1b;
+    color: #ffffff;
+    border-color: #ef4444;
+}
+
+QToolButton::menu-indicator {
+    image: none;
+    width: 0px;
+}
+
+QMenu {
+    background-color: #18181b;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #f4f4f5;
+    font-size: 12px;
+}
+
+QMenu::item {
+    padding: 6px 16px;
+}
+
+QMenu::item:selected {
+    background-color: #27272a;
+    color: #38bdf8;
+}
+"""
+    },
+    "cyberpunk": {
+        "name": "Cyberpunk Neon",
+        "icon": "🔮",
+        "stylesheet": """
+QWidget#MainWidget {
+    background-color: #0d0814;
+    border: 1px solid #ff007f;
+    border-radius: 8px;
+}
+
+QLabel#BrandLabel {
+    color: #facc15;
+    font-family: 'Segoe UI', 'Inter', 'Ubuntu', sans-serif;
+    font-weight: bold;
+    font-size: 13px;
+    padding-left: 4px;
+    padding-right: 4px;
+}
+
+QPushButton, QToolButton {
+    background-color: #1a0e29;
+    color: #00f3ff;
+    border: 1px solid #00f3ff;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: 'Segoe UI Emoji', 'Segoe UI', sans-serif;
+}
+
+QPushButton:hover, QToolButton:hover {
+    background-color: #ff007f;
+    color: #ffffff;
+    border-color: #ff007f;
+}
+
+QPushButton#ToggleBtn[listening="true"] {
+    background-color: #059669;
+    color: #00f3ff;
+    border-color: #10b981;
+}
+
+QPushButton#ToggleBtn[listening="true"]:hover {
+    background-color: #047857;
+    color: #ffffff;
+}
+
+QPushButton#ToggleBtn[listening="false"] {
+    background-color: #b91c1c;
+    color: #facc15;
+    border-color: #f87171;
+}
+
+QPushButton#ToggleBtn[listening="false"]:hover {
+    background-color: #991b1b;
+}
+
+QToolButton#CloseBtn:hover {
+    background-color: #ff007f;
+    color: #ffffff;
+    border-color: #ff007f;
+}
+
+QToolButton::menu-indicator {
+    image: none;
+    width: 0px;
+}
+
+QMenu {
+    background-color: #0d0814;
+    border: 1px solid #ff007f;
+    color: #00f3ff;
+    font-size: 12px;
+}
+
+QMenu::item {
+    padding: 6px 16px;
+}
+
+QMenu::item:selected {
+    background-color: #ff007f;
+    color: #ffffff;
+}
+"""
+    },
+    "dark_oled": {
+        "name": "Dark OLED",
+        "icon": "🖤",
+        "stylesheet": """
 QWidget#MainWidget {
     background-color: #000000;
     border: 1px solid #27272a;
@@ -89,6 +258,174 @@ QMenu::item:selected {
     color: #38bdf8;
 }
 """
+    },
+    "nord": {
+        "name": "Nord Arctic",
+        "icon": "🧊",
+        "stylesheet": """
+QWidget#MainWidget {
+    background-color: #2e3440;
+    border: 1px solid #4c566a;
+    border-radius: 8px;
+}
+
+QLabel#BrandLabel {
+    color: #88c0d0;
+    font-family: 'Segoe UI', 'Inter', 'Ubuntu', sans-serif;
+    font-weight: bold;
+    font-size: 13px;
+    padding-left: 4px;
+    padding-right: 4px;
+}
+
+QPushButton, QToolButton {
+    background-color: #3b4252;
+    color: #eceff4;
+    border: 1px solid #4c566a;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: 'Segoe UI Emoji', 'Segoe UI', sans-serif;
+}
+
+QPushButton:hover, QToolButton:hover {
+    background-color: #434c5e;
+    color: #ffffff;
+    border-color: #88c0d0;
+}
+
+QPushButton#ToggleBtn[listening="true"] {
+    background-color: #a3be8c;
+    color: #2e3440;
+    border-color: #a3be8c;
+}
+
+QPushButton#ToggleBtn[listening="true"]:hover {
+    background-color: #8fbcbb;
+    color: #2e3440;
+}
+
+QPushButton#ToggleBtn[listening="false"] {
+    background-color: #bf616a;
+    color: #eceff4;
+    border-color: #bf616a;
+}
+
+QPushButton#ToggleBtn[listening="false"]:hover {
+    background-color: #d08770;
+}
+
+QToolButton#CloseBtn:hover {
+    background-color: #bf616a;
+    color: #eceff4;
+    border-color: #bf616a;
+}
+
+QToolButton::menu-indicator {
+    image: none;
+    width: 0px;
+}
+
+QMenu {
+    background-color: #2e3440;
+    border: 1px solid #4c566a;
+    color: #eceff4;
+    font-size: 12px;
+}
+
+QMenu::item {
+    padding: 6px 16px;
+}
+
+QMenu::item:selected {
+    background-color: #434c5e;
+    color: #88c0d0;
+}
+"""
+    },
+    "solarized": {
+        "name": "Solarized Dark",
+        "icon": "☀️",
+        "stylesheet": """
+QWidget#MainWidget {
+    background-color: #002b36;
+    border: 1px solid #073642;
+    border-radius: 8px;
+}
+
+QLabel#BrandLabel {
+    color: #b58900;
+    font-family: 'Segoe UI', 'Inter', 'Ubuntu', sans-serif;
+    font-weight: bold;
+    font-size: 13px;
+    padding-left: 4px;
+    padding-right: 4px;
+}
+
+QPushButton, QToolButton {
+    background-color: #073642;
+    color: #839496;
+    border: 1px solid #586e75;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: 'Segoe UI Emoji', 'Segoe UI', sans-serif;
+}
+
+QPushButton:hover, QToolButton:hover {
+    background-color: #586e75;
+    color: #fdf6e3;
+    border-color: #2aa198;
+}
+
+QPushButton#ToggleBtn[listening="true"] {
+    background-color: #859900;
+    color: #002b36;
+    border-color: #859900;
+}
+
+QPushButton#ToggleBtn[listening="true"]:hover {
+    background-color: #2aa198;
+    color: #002b36;
+}
+
+QPushButton#ToggleBtn[listening="false"] {
+    background-color: #dc322f;
+    color: #fdf6e3;
+    border-color: #dc322f;
+}
+
+QPushButton#ToggleBtn[listening="false"]:hover {
+    background-color: #cb4b16;
+}
+
+QToolButton#CloseBtn:hover {
+    background-color: #dc322f;
+    color: #fdf6e3;
+    border-color: #dc322f;
+}
+
+QToolButton::menu-indicator {
+    image: none;
+    width: 0px;
+}
+
+QMenu {
+    background-color: #002b36;
+    border: 1px solid #073642;
+    color: #839496;
+    font-size: 12px;
+}
+
+QMenu::item {
+    padding: 6px 16px;
+}
+
+QMenu::item:selected {
+    background-color: #073642;
+    color: #2aa198;
+}
+"""
+    }
+}
 
 class fancycopyGUIBar(QWidget):
     def __init__(self, clipboard_service: ClipboardService, config: Config):
@@ -101,7 +438,8 @@ class fancycopyGUIBar(QWidget):
 
     def init_ui(self) -> None:
         self.setObjectName("MainWidget")
-        self.setStyleSheet(DARK_STYLESHEET)
+        self.apply_theme(self.config.theme)
+        self.setWindowOpacity(self.config.opacity)
         
         # Window Flags for frameless stay-on-top GUI bar
         flags = Qt.WindowFlags(Qt.FramelessWindowHint | Qt.Tool)
@@ -182,9 +520,50 @@ class fancycopyGUIBar(QWidget):
         dedup_action.triggered.connect(self._toggle_deduplicate)
         menu.addAction(dedup_action)
 
+        plain_text_action = QAction("📄 Plain Text Mode (No Code/Timestamps)", self, checkable=True)
+        plain_text_action.setChecked(self.config.plain_text_mode)
+        plain_text_action.triggered.connect(self._toggle_plain_text_mode)
+        menu.addAction(plain_text_action)
+
         clear_hist_action = QAction("Clear Session Memory", self)
         clear_hist_action.triggered.connect(self._clear_session_memory)
         menu.addAction(clear_hist_action)
+
+        menu.addSeparator()
+
+        # 🎨 Theme Presets Submenu
+        theme_menu = menu.addMenu("🎨 Theme Presets")
+        theme_group = QActionGroup(self)
+        theme_group.setExclusive(True)
+
+        for theme_key, theme_data in THEME_PRESETS.items():
+            action = QAction(f"{theme_data['icon']} {theme_data['name']}", self, checkable=True)
+            if theme_key == self.config.theme:
+                action.setChecked(True)
+            action.triggered.connect(lambda _, key=theme_key: self.apply_theme(key))
+            theme_group.addAction(action)
+            theme_menu.addAction(action)
+
+        # ✨ Window Opacity Submenu
+        opacity_menu = menu.addMenu("✨ Window Opacity")
+        opacity_group = QActionGroup(self)
+        opacity_group.setExclusive(True)
+
+        OPACITY_PRESETS = [
+            ("100% (Solid)", 1.0),
+            ("90% (Glass)", 0.90),
+            ("80% (Translucent)", 0.80),
+            ("70% (Stealth)", 0.70),
+            ("60% (Ghost)", 0.60),
+        ]
+
+        for label, val in OPACITY_PRESETS:
+            action = QAction(label, self, checkable=True)
+            if abs(self.config.opacity - val) < 0.04:
+                action.setChecked(True)
+            action.triggered.connect(lambda _, opacity_val=val: self.apply_opacity(opacity_val))
+            opacity_group.addAction(action)
+            opacity_menu.addAction(action)
 
         menu.addSeparator()
 
@@ -194,6 +573,18 @@ class fancycopyGUIBar(QWidget):
 
         self.settings_btn.setMenu(menu)
         self.settings_btn.setPopupMode(QToolButton.InstantPopup)
+
+    def apply_theme(self, theme_key: str) -> None:
+        if theme_key not in THEME_PRESETS:
+            theme_key = "mica"
+        self.config.theme = theme_key
+        self.config.save()
+        self.setStyleSheet(THEME_PRESETS[theme_key]["stylesheet"])
+
+    def apply_opacity(self, opacity_val: float) -> None:
+        self.config.opacity = opacity_val
+        self.config.save()
+        self.setWindowOpacity(opacity_val)
 
     def _toggle_listening(self) -> None:
         if self.service.is_listening:
@@ -230,6 +621,10 @@ class fancycopyGUIBar(QWidget):
 
     def _toggle_deduplicate(self, checked: bool) -> None:
         self.config.deduplicate = checked
+        self.config.save()
+
+    def _toggle_plain_text_mode(self, checked: bool) -> None:
+        self.config.plain_text_mode = checked
         self.config.save()
 
     def _clear_session_memory(self) -> None:

@@ -161,7 +161,9 @@ class ClipboardService(QObject):
         is_code, lang_tag = CodeDetector.detect(text)
 
         # Append entry to Markdown file
-        success = self.markdown_writer.append_entry(text, is_code, lang_tag)
+        success = self.markdown_writer.append_entry(
+            text, is_code, lang_tag, plain_text_mode=self.config.plain_text_mode
+        )
         if success:
             self.recorded_count += 1
             self.clip_recorded.emit(text, is_code, lang_tag, self.recorded_count)

@@ -14,7 +14,9 @@ class Config:
     deduplicate: bool = True
     polling_interval_ms: int = 500
     auto_detect_code: bool = True
-    theme: str = "dark"
+    theme: str = "mica"
+    opacity: float = 0.92
+    plain_text_mode: bool = False
     window_x: Optional[int] = None
     window_y: Optional[int] = None
 
