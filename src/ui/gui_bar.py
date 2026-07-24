@@ -520,6 +520,11 @@ class fancycopyGUIBar(QWidget):
         dedup_action.triggered.connect(self._toggle_deduplicate)
         menu.addAction(dedup_action)
 
+        plain_text_action = QAction("📄 Plain Text Mode (No Code/Timestamps)", self, checkable=True)
+        plain_text_action.setChecked(self.config.plain_text_mode)
+        plain_text_action.triggered.connect(self._toggle_plain_text_mode)
+        menu.addAction(plain_text_action)
+
         clear_hist_action = QAction("Clear Session Memory", self)
         clear_hist_action.triggered.connect(self._clear_session_memory)
         menu.addAction(clear_hist_action)
@@ -616,6 +621,10 @@ class fancycopyGUIBar(QWidget):
 
     def _toggle_deduplicate(self, checked: bool) -> None:
         self.config.deduplicate = checked
+        self.config.save()
+
+    def _toggle_plain_text_mode(self, checked: bool) -> None:
+        self.config.plain_text_mode = checked
         self.config.save()
 
     def _clear_session_memory(self) -> None:

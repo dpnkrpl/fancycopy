@@ -107,6 +107,7 @@ def test_config_theme_and_opacity():
     config = Config()
     assert config.theme == "mica"
     assert config.opacity == 0.92
+    assert config.plain_text_mode is False
 
 def test_theme_presets():
     from src.ui.gui_bar import THEME_PRESETS
@@ -120,4 +121,22 @@ def test_theme_presets():
         assert "icon" in data
         assert "stylesheet" in data
         assert "QWidget#MainWidget" in data["stylesheet"]
+
+def test_markdown_writer_plain_text_mode(tmp_path):
+    test_file = tmp_path / "test_plain.md"
+    writer = MarkdownWriter(str(test_file))
+
+    # Append Python code clip in plain_text_mode
+    py_code = "def foo():\n    return 42"
+    writer.append_entry(py_code, is_code=True, lang_tag="python", plain_text_mode=True)
+
+    # Append another text clip
+    writer.append_entry("Line two content", is_code=False, lang_tag="", plain_text_mode=True)
+
+    content = test_file.read_text(encoding="utf-8")
+
+    # Verify no timestamps (🕒) or code fences (```python) in appended entries
+    assert "🕒" not in content
+    assert "```python" not in content
+    assert "def foo():\n    return 42\n\nLine two content" in content
 

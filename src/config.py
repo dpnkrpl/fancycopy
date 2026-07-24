@@ -16,6 +16,7 @@ class Config:
     auto_detect_code: bool = True
     theme: str = "mica"
     opacity: float = 0.92
+    plain_text_mode: bool = False
     window_x: Optional[int] = None
     window_y: Optional[int] = None
 

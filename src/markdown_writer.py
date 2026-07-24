@@ -27,15 +27,18 @@ class MarkdownWriter:
             return ""
         return text.replace('\x00', '').replace('\ufeff', '').replace('\r\n', '\n')
 
-    def format_entry(self, text: str, is_code: bool, lang_tag: str, timestamp: Optional[str] = None) -> str:
-        """Format clipboard snippet into a Markdown section."""
+    def format_entry(self, text: str, is_code: bool, lang_tag: str, timestamp: Optional[str] = None, plain_text_mode: bool = False) -> str:
+        """Format clipboard snippet into a Markdown section or plain text."""
         text = self.clean_text(text)
+        trimmed_text = text.rstrip()
+
+        if plain_text_mode:
+            return f"{trimmed_text}\n\n"
+
         if timestamp is None:
             timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         lines = [f"### 🕒 {timestamp}\n"]
-
-        trimmed_text = text.rstrip()
 
         if is_code:
             code_fence_tag = lang_tag.strip().lower() if lang_tag else ""
@@ -50,7 +53,7 @@ class MarkdownWriter:
         lines.append("---\n\n")
         return "\n".join(lines)
 
-    def append_entry(self, text: str, is_code: bool, lang_tag: str) -> bool:
+    def append_entry(self, text: str, is_code: bool, lang_tag: str, plain_text_mode: bool = False) -> bool:
         """Append formatted entry to markdown file."""
         text = self.clean_text(text)
         if not text or not text.strip():
@@ -58,7 +61,7 @@ class MarkdownWriter:
 
         try:
             self._ensure_file_header()
-            formatted_entry = self.format_entry(text, is_code, lang_tag)
+            formatted_entry = self.format_entry(text, is_code, lang_tag, plain_text_mode=plain_text_mode)
             
             with open(self.target_filepath, "a", encoding="utf-8") as f:
                 f.write(formatted_entry)
