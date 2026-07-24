@@ -101,3 +101,23 @@ def test_markdown_writer_image_entry(tmp_path):
 
     content = test_file.read_text(encoding="utf-8")
     assert f"![Clipboard Image]({relative_img})" in content
+
+def test_config_theme_and_opacity():
+    from src.config import Config
+    config = Config()
+    assert config.theme == "mica"
+    assert config.opacity == 0.92
+
+def test_theme_presets():
+    from src.ui.gui_bar import THEME_PRESETS
+    assert "mica" in THEME_PRESETS
+    assert "cyberpunk" in THEME_PRESETS
+    assert "dark_oled" in THEME_PRESETS
+    assert "nord" in THEME_PRESETS
+    assert "solarized" in THEME_PRESETS
+    for key, data in THEME_PRESETS.items():
+        assert "name" in data
+        assert "icon" in data
+        assert "stylesheet" in data
+        assert "QWidget#MainWidget" in data["stylesheet"]
+
